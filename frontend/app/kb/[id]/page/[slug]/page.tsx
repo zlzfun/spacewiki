@@ -1,78 +1,92 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/api";
+import type { PageDetail, PageType } from "@/lib/types";
+import { Markdown } from "@/components/Markdown";
+import { ErrorText, Spinner } from "@/components/ui";
 
-type LinkRef = { slug: string; title: string };
-type Detail = {
-  slug: string;
-  title: string;
-  type: string;
-  content: string;
-  links: LinkRef[];
-  backlinks: LinkRef[];
-  source_ids: string[];
+const TYPE_LABEL: Record<PageType, string> = {
+  index: "总览",
+  overview: "总览",
+  concept: "概念",
+  entity: "实体",
+  source: "来源",
+  log: "日志",
 };
 
-export default function PageView({
+export default function PageReader({
   params,
 }: {
   params: Promise<{ id: string; slug: string }>;
 }) {
   const { id, slug } = use(params);
-  const [page, setPage] = useState<Detail | null>(null);
+  const decoded = decodeURIComponent(slug);
+  const [page, setPage] = useState<PageDetail | null>(null);
   const [err, setErr] = useState("");
 
   useEffect(() => {
+    setPage(null);
+    setErr("");
     api
-      .getPage(id, decodeURIComponent(slug))
+      .getPage(id, decoded)
       .then(setPage)
-      .catch((e) => setErr(String(e)));
-  }, [id, slug]);
+      .catch((e) => setErr(e instanceof Error ? e.message : String(e)));
+  }, [id, decoded]);
 
-  if (err) return <p style={{ color: "crimson" }}>{err}</p>;
-  if (!page) return <p>加载中…</p>;
+  if (err) {
+    return (
+      <div className="mx-auto max-w-3xl px-8 py-10">
+        <ErrorText>{err}</ErrorText>
+      </div>
+    );
+  }
+  if (!page) {
+    return (
+      <div className="mx-auto max-w-3xl px-8 py-10">
+        <Spinner label="加载页面…" />
+      </div>
+    );
+  }
 
   return (
-    <div>
-      <p>
-        <a href={`/kb/${id}`}>← 返回知识库</a>
-      </p>
-      <h3>
-        {page.title} <small style={{ color: "#888" }}>[{page.type}]</small>
-      </h3>
-      <pre
-        style={{
-          whiteSpace: "pre-wrap",
-          background: "#f6f6f6",
-          padding: 12,
-          borderRadius: 4,
-        }}
-      >
-        {page.content}
-      </pre>
+    <article className="mx-auto max-w-3xl px-8 py-10">
+      <div className="mb-6">
+        <span className="text-xs font-medium uppercase tracking-wide text-[var(--color-faint)]">
+          {TYPE_LABEL[page.type]}
+        </span>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--color-ink)]">
+          {page.title}
+        </h1>
+      </div>
 
-      <h4>出链</h4>
-      <ul>
-        {page.links.map((l) => (
-          <li key={l.slug}>
-            <a href={`/kb/${id}/page/${encodeURIComponent(l.slug)}`}>{l.title}</a>
-          </li>
-        ))}
-        {page.links.length === 0 && <li style={{ color: "#888" }}>无</li>}
-      </ul>
+      <Markdown content={page.content} />
 
-      <h4>反向链接</h4>
-      <ul>
-        {page.backlinks.map((l) => (
-          <li key={l.slug}>
-            <a href={`/kb/${id}/page/${encodeURIComponent(l.slug)}`}>{l.title}</a>
-          </li>
-        ))}
-        {page.backlinks.length === 0 && <li style={{ color: "#888" }}>无</li>}
-      </ul>
+      {page.backlinks.length > 0 && (
+        <footer className="mt-12 border-t border-[var(--color-line)] pt-5">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-faint)]">
+            反向链接
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {page.backlinks.map((b) => (
+              <Link
+                key={b.slug}
+                href={`/kb/${id}/page/${encodeURIComponent(b.slug)}`}
+                className="rounded-full border border-[var(--color-line-strong)] px-2.5 py-0.5 text-xs text-[var(--color-accent)] hover:bg-[var(--color-accent-soft)]"
+              >
+                {b.title}
+              </Link>
+            ))}
+          </div>
+        </footer>
+      )}
 
-      <p style={{ color: "#888" }}>溯源来源数:{page.source_ids.length}</p>
-    </div>
+      {page.source_ids.length > 0 && (
+        <p className="mt-6 text-xs text-[var(--color-faint)]">
+          综合自 {page.source_ids.length} 个来源
+        </p>
+      )}
+    </article>
   );
 }

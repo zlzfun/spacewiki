@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+/* 纸感浅色主题 token（单一主题，不做明暗切换） */
+@theme {
+  --color-bg: #faf9f6;
+  --color-surface: #ffffff;
+  --color-ink: #23201c;
+  --color-muted: #6b6660;
+  --color-faint: #9c968e;
+  --color-line: #e7e3db;
+  --color-line-strong: #d8d3c9;
+  --color-accent: #4338ca;
+  --color-accent-soft: #eef0fb;
+  --color-danger: #b4342a;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+
+  --radius-card: 10px;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 极简滚动条 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+/* ============ 阅读区排版 ============ */
+.prose {
+  max-width: 68ch;
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--color-ink);
+}
+.prose > * + * {
+  margin-top: 1em;
+}
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.prose h1 {
+  font-size: 1.6rem;
+  margin-top: 0;
+}
+.prose h2 {
+  font-size: 1.3rem;
+  margin-top: 1.8em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--color-line);
+}
+.prose h3 {
+  font-size: 1.1rem;
+  margin-top: 1.5em;
+}
+.prose a {
+  color: var(--color-accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+.prose a:hover {
+  border-bottom-color: var(--color-accent);
+}
+/* 未命中的 wikilink：红链 */
+.prose .redlink {
+  color: var(--color-danger);
+  border-bottom: 1px dashed color-mix(in srgb, var(--color-danger) 45%, transparent);
+  cursor: not-allowed;
+}
+.prose ul,
+.prose ol {
+  padding-left: 1.4em;
+}
+.prose ul {
+  list-style: disc;
+}
+.prose ol {
+  list-style: decimal;
+}
+.prose li + li {
+  margin-top: 0.3em;
+}
+.prose blockquote {
+  border-left: 3px solid var(--color-line-strong);
+  padding-left: 1em;
+  color: var(--color-muted);
+}
+.prose code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.875em;
+  background: var(--color-accent-soft);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+.prose pre {
+  background: #f4f1ea;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  padding: 0.9em 1em;
+  overflow-x: auto;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.prose pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.925rem;
+}
+.prose th,
+.prose td {
+  border: 1px solid var(--color-line);
+  padding: 0.5em 0.7em;
+  text-align: left;
+}
+.prose th {
+  background: var(--color-bg);
+  font-weight: 600;
+}
+.prose hr {
+  border: none;
+  border-top: 1px solid var(--color-line);
+}
+.prose img {
+  max-width: 100%;
+  border-radius: 8px;
+}

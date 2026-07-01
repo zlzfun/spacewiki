@@ -1,6 +1,20 @@
 "use client";
 
-const BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000";
+import type {
+  IngestAccepted,
+  Kb,
+  LlmConfig,
+  LlmConfigInput,
+  Member,
+  PageDetail,
+  PageSummary,
+  QueryResponse,
+  Role,
+  Source,
+} from "./types";
+
+export const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000";
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -15,7 +29,7 @@ export function clearToken() {
   window.localStorage.removeItem("token");
 }
 
-async function handle(res: Response) {
+async function handle<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let detail = res.statusText;
     try {
@@ -24,10 +38,11 @@ async function handle(res: Response) {
     } catch {
       /* ignore */
     }
-    throw new Error(`${res.status}: ${detail}`);
+    throw new Error(detail);
   }
+  if (res.status === 204) return undefined as T;
   const ct = res.headers.get("content-type") || "";
-  return ct.includes("application/json") ? res.json() : res.blob();
+  return (ct.includes("application/json") ? res.json() : res.blob()) as Promise<T>;
 }
 
 function authHeaders(): Record<string, string> {
@@ -35,10 +50,19 @@ function authHeaders(): Record<string, string> {
   return t ? { Authorization: `Bearer ${t}` } : {};
 }
 
+function jsonHeaders(): Record<string, string> {
+  return { "Content-Type": "application/json", ...authHeaders() };
+}
+
+export function exportUrl(kbId: string): string {
+  return `${API_BASE}/api/kb/${kbId}/export`;
+}
+
 export const api = {
+  // ---- auth ----
   async register(email: string, display_name: string, password: string) {
-    return handle(
-      await fetch(`${BASE}/api/auth/register`, {
+    return handle<{ access_token: string }>(
+      await fetch(`${API_BASE}/api/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, display_name, password }),
@@ -47,12 +71,11 @@ export const api = {
   },
 
   async login(email: string, password: string) {
-    // OAuth2 密码表单:username 承载邮箱
     const form = new URLSearchParams();
     form.set("username", email);
     form.set("password", password);
-    return handle(
-      await fetch(`${BASE}/api/auth/login`, {
+    return handle<{ access_token: string }>(
+      await fetch(`${API_BASE}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: form.toString(),
@@ -61,38 +84,56 @@ export const api = {
   },
 
   async me() {
-    return handle(await fetch(`${BASE}/api/auth/me`, { headers: authHeaders() }));
+    return handle<{ id: string; email: string; display_name: string }>(
+      await fetch(`${API_BASE}/api/auth/me`, { headers: authHeaders() }),
+    );
   },
 
+  // ---- knowledge bases ----
   async listKbs() {
-    return handle(await fetch(`${BASE}/api/kb`, { headers: authHeaders() }));
+    return handle<Kb[]>(
+      await fetch(`${API_BASE}/api/kb`, { headers: authHeaders() }),
+    );
   },
 
   async createKb(name: string, description: string, is_public: boolean) {
-    return handle(
-      await fetch(`${BASE}/api/kb`, {
+    return handle<Kb>(
+      await fetch(`${API_BASE}/api/kb`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
+        headers: jsonHeaders(),
         body: JSON.stringify({ name, description, is_public }),
       }),
     );
   },
 
   async getKb(id: string) {
-    return handle(await fetch(`${BASE}/api/kb/${id}`, { headers: authHeaders() }));
+    return handle<Kb>(
+      await fetch(`${API_BASE}/api/kb/${id}`, { headers: authHeaders() }),
+    );
   },
 
+  // ---- sources ----
   async listSources(kbId: string) {
-    return handle(
-      await fetch(`${BASE}/api/kb/${kbId}/sources`, { headers: authHeaders() }),
+    return handle<Source[]>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/sources`, {
+        headers: authHeaders(),
+      }),
+    );
+  },
+
+  async getSource(kbId: string, srcId: string) {
+    return handle<Source>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/sources/${srcId}`, {
+        headers: authHeaders(),
+      }),
     );
   },
 
   async uploadFile(kbId: string, file: File) {
     const fd = new FormData();
     fd.append("file", file);
-    return handle(
-      await fetch(`${BASE}/api/kb/${kbId}/sources/file`, {
+    return handle<IngestAccepted>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/sources/file`, {
         method: "POST",
         headers: authHeaders(),
         body: fd,
@@ -101,62 +142,106 @@ export const api = {
   },
 
   async ingestUrl(kbId: string, url: string) {
-    return handle(
-      await fetch(`${BASE}/api/kb/${kbId}/sources/url`, {
+    return handle<IngestAccepted>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/sources/url`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
+        headers: jsonHeaders(),
         body: JSON.stringify({ url }),
       }),
     );
   },
 
-  async listPages(kbId: string) {
-    return handle(
-      await fetch(`${BASE}/api/kb/${kbId}/pages`, { headers: authHeaders() }),
-    );
-  },
-
-  async getPage(kbId: string, slug: string) {
-    return handle(
-      await fetch(`${BASE}/api/kb/${kbId}/pages/${slug}`, {
+  async deleteSource(kbId: string, srcId: string) {
+    return handle<void>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/sources/${srcId}`, {
+        method: "DELETE",
         headers: authHeaders(),
       }),
     );
   },
 
-  async query(kbId: string, question: string) {
-    return handle(
-      await fetch(`${BASE}/api/kb/${kbId}/query`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ question }),
+  // ---- wiki pages ----
+  async listPages(kbId: string) {
+    return handle<PageSummary[]>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/pages`, {
+        headers: authHeaders(),
       }),
     );
   },
 
-  async setLlmConfig(kbId: string, cfg: Record<string, unknown>) {
-    return handle(
-      await fetch(`${BASE}/api/kb/${kbId}/llm-config`, {
+  async getPage(kbId: string, slug: string) {
+    return handle<PageDetail>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/pages/${encodeURIComponent(slug)}`, {
+        headers: authHeaders(),
+      }),
+    );
+  },
+
+  // ---- query ----
+  async query(kbId: string, question: string, save_as_page = false) {
+    return handle<QueryResponse>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/query`, {
+        method: "POST",
+        headers: jsonHeaders(),
+        body: JSON.stringify({ question, save_as_page }),
+      }),
+    );
+  },
+
+  // ---- llm config (kb-level) ----
+  async getLlmConfig(kbId: string) {
+    return handle<LlmConfig>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/llm-config`, {
+        headers: authHeaders(),
+      }),
+    );
+  },
+
+  async setLlmConfig(kbId: string, cfg: LlmConfigInput) {
+    return handle<LlmConfig>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/llm-config`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify(cfg),
+        headers: jsonHeaders(),
+        body: JSON.stringify({ provider: "openai", ...cfg }),
       }),
     );
   },
 
-  async addMember(kbId: string, email: string, role: string) {
-    return handle(
-      await fetch(`${BASE}/api/kb/${kbId}/members`, {
+  // ---- members ----
+  async listMembers(kbId: string) {
+    return handle<Member[]>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/members`, {
+        headers: authHeaders(),
+      }),
+    );
+  },
+
+  async addMember(kbId: string, email: string, role: Role) {
+    return handle<Member>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/members`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
+        headers: jsonHeaders(),
         body: JSON.stringify({ email, role }),
       }),
     );
   },
 
-  async listMembers(kbId: string) {
-    return handle(
-      await fetch(`${BASE}/api/kb/${kbId}/members`, { headers: authHeaders() }),
+  async updateMember(kbId: string, userId: string, role: Role) {
+    return handle<Member>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/members/${userId}`, {
+        method: "PATCH",
+        headers: jsonHeaders(),
+        body: JSON.stringify({ role }),
+      }),
+    );
+  },
+
+  async removeMember(kbId: string, userId: string) {
+    return handle<void>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/members/${userId}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      }),
     );
   },
 };
