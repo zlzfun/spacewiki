@@ -5,6 +5,7 @@ from app.api import (
     auth,
     export,
     knowledge_base,
+    lint,
     llm_config,
     query,
     sources,
@@ -30,6 +31,7 @@ app.include_router(wiki.router)
 app.include_router(wiki.graph_router)
 app.include_router(query.router)
 app.include_router(export.router)
+app.include_router(lint.router)
 
 
 @app.get("/health", tags=["meta"])

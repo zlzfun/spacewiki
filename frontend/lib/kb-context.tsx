@@ -21,6 +21,7 @@ type KbContextValue = {
   loading: boolean;
   error: string;
   refreshPages: () => Promise<void>;
+  refreshKb: () => Promise<void>;
   refreshAll: () => Promise<void>;
   /** 把 wikilink 目标(标题或 slug)解析为已存在页面的 slug,未命中返回 null */
   resolveWikilink: (target: string) => string | null;
@@ -43,6 +44,10 @@ export function KbProvider({
 
   const refreshPages = useCallback(async () => {
     setPages(await api.listPages(kbId));
+  }, [kbId]);
+
+  const refreshKb = useCallback(async () => {
+    setKb(await api.getKb(kbId));
   }, [kbId]);
 
   const refreshAll = useCallback(async () => {
@@ -92,6 +97,7 @@ export function KbProvider({
     loading,
     error,
     refreshPages,
+    refreshKb,
     refreshAll,
     resolveWikilink,
   };

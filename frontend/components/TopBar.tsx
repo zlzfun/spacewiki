@@ -5,14 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { clearToken } from "@/lib/api";
 import { useKb } from "@/lib/kb-context";
-import { AddSourceDrawer } from "./AddSourceDrawer";
 import { SettingsDrawer } from "./SettingsDrawer";
 
 export function TopBar() {
   const { kbId, kb, kbs, role } = useKb();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const canEdit = role === "owner" || role === "editor";
@@ -80,12 +78,13 @@ export function TopBar() {
 
       <div className="flex items-center gap-1">
         {canEdit && (
-          <button
-            onClick={() => setAddOpen(true)}
+          <Link
+            href={`/kb/${kbId}/sources`}
             className="rounded-md px-2.5 py-1 text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-bg)]"
+            title="摄入新来源"
           >
-            ＋ 添加
-          </button>
+            ＋ 摄入
+          </Link>
         )}
         <button
           onClick={() => setSettingsOpen(true)}
@@ -105,7 +104,6 @@ export function TopBar() {
         </button>
       </div>
 
-      <AddSourceDrawer open={addOpen} onClose={() => setAddOpen(false)} />
       <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </header>
   );

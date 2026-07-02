@@ -27,6 +27,7 @@ class KbOut(BaseModel):
     description: str | None
     is_public: bool
     storage_used: int
+    schema_config: str | None = None
     my_role: KbRole | None = None
 
 

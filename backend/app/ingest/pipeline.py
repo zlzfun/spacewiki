@@ -23,10 +23,10 @@ from app.ingest.wiki_ops import (
 )
 from app.llm.client import UnifiedLLMClient
 from app.llm.prompts import (
-    ANALYZE_SYSTEM,
-    GENERATE_SYSTEM,
+    analyze_system,
     build_analyze_user,
     build_generate_user,
+    generate_system,
 )
 from app.llm.resolver import get_llm_client
 from app.models import (
@@ -153,10 +153,10 @@ async def run_ingest(db: AsyncSession, source_id: uuid.UUID) -> None:
             for p in related_pages
         ]
 
-        # 分析步
+        # 分析步(注入本库自定义 schema 约定)
         analysis = await client.chat(
             [
-                {"role": "system", "content": ANALYZE_SYSTEM},
+                {"role": "system", "content": analyze_system(kb.schema_config)},
                 {
                     "role": "user",
                     "content": build_analyze_user(
@@ -177,7 +177,7 @@ async def run_ingest(db: AsyncSession, source_id: uuid.UUID) -> None:
         # 生成步
         generated = await client.chat(
             [
-                {"role": "system", "content": GENERATE_SYSTEM},
+                {"role": "system", "content": generate_system(kb.schema_config)},
                 {
                     "role": "user",
                     "content": build_generate_user(

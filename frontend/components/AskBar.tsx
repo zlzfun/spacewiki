@@ -90,6 +90,12 @@ export function AskBar() {
         className="flex items-center gap-2 border-t border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-3"
       >
         <div className="mx-auto flex w-full max-w-3xl items-center gap-2">
+          <span
+            className="hidden shrink-0 text-xs font-medium uppercase tracking-wide text-[var(--color-faint)] sm:block"
+            title="query · 向知识库提问"
+          >
+            Query
+          </span>
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}

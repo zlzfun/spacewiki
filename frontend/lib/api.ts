@@ -3,6 +3,7 @@
 import type {
   IngestAccepted,
   Kb,
+  LintReport,
   LlmConfig,
   LlmConfigInput,
   Member,
@@ -109,6 +110,22 @@ export const api = {
   async getKb(id: string) {
     return handle<Kb>(
       await fetch(`${API_BASE}/api/kb/${id}`, { headers: authHeaders() }),
+    );
+  },
+
+  async updateKb(id: string, patch: Partial<Pick<Kb, "name" | "description" | "is_public" | "schema_config">>) {
+    return handle<Kb>(
+      await fetch(`${API_BASE}/api/kb/${id}`, {
+        method: "PATCH",
+        headers: jsonHeaders(),
+        body: JSON.stringify(patch),
+      }),
+    );
+  },
+
+  async lint(kbId: string) {
+    return handle<LintReport>(
+      await fetch(`${API_BASE}/api/kb/${kbId}/lint`, { headers: authHeaders() }),
     );
   },
 

@@ -15,6 +15,7 @@ export type Kb = {
   description: string | null;
   is_public: boolean;
   storage_used: number;
+  schema_config: string | null;
   my_role: Role | null;
 };
 
@@ -92,6 +93,31 @@ export type LlmConfigInput = {
   chat_model: string;
   embedding_model: string;
   api_key: string;
+};
+
+// ---- lint(维护体检) ----
+export type LintPageRef = { slug: string; title: string; type: PageType };
+
+export type BrokenLink = {
+  from_slug: string;
+  from_title: string;
+  target: string;
+};
+
+export type StalePage = {
+  slug: string;
+  title: string;
+  type: PageType;
+  updated_at: string;
+  days: number;
+};
+
+export type LintReport = {
+  page_count: number;
+  broken_links: BrokenLink[];
+  orphans: LintPageRef[];
+  stale: StalePage[];
+  thin: LintPageRef[];
 };
 
 // 侧栏分组顺序与显示名

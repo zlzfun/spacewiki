@@ -17,6 +17,27 @@ ANALYZE_SYSTEM = """你是一个知识库(wiki)的维护者。给定一篇新的
 }"""
 
 
+def _schema_block(schema: str | None) -> str:
+    """把知识库自定义 schema 约定拼成一段可注入系统提示的指令。"""
+    schema = (schema or "").strip()
+    if not schema:
+        return ""
+    return (
+        "\n\n# 本知识库的 Schema 约定(务必遵循)\n"
+        "以下是本知识库所有者为本库设定的页面组织、命名与工作流约定,"
+        "在分析与生成时须严格遵守;若与通用默认冲突,以此为准:\n"
+        f"{schema}"
+    )
+
+
+def analyze_system(schema: str | None = None) -> str:
+    return ANALYZE_SYSTEM + _schema_block(schema)
+
+
+def generate_system(schema: str | None = None) -> str:
+    return GENERATE_SYSTEM + _schema_block(schema)
+
+
 def build_analyze_user(source_title: str, source_text: str, related: list[dict]) -> str:
     related_block = (
         "\n".join(f"- [{r['slug']}] {r['title']}: {r['summary']}" for r in related)
